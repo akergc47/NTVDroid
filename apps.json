@@ -7,6 +7,32 @@
   "tintColor": "007AFF",
   "apps": [
     {
+      "name": "NTVDroid (iPhone)",
+      "bundleIdentifier": "com.akergc47.ntvdroid.ios",
+      "developerName": "akergc47",
+      "subtitle": "Nuvio para iPhone con sagas",
+      "localizedDescription": "Nuvio para iPhone con los mapas de sagas de NTVDroid: inicio de sesión de Nuvio con tus perfiles, complementos y catálogos, fila Sagas en el inicio, portadas «Saga - X» en la búsqueda y en las fichas, y el mapa de cada saga con tu progreso. App de iPhone (iOS 16.1 o más nuevo).",
+      "iconURL": "https://raw.githubusercontent.com/akergc47/NTVDroid/main/nuviotvos-icon.png",
+      "tintColor": "007AFF",
+      "category": "entertainment",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "0.2.13",
+          "buildVersion": "105",
+          "date": "2026-12-31T12:08:43Z",
+          "localizedDescription": "Merge remote-tracking branch 'origin/main' into iphone-sagas",
+          "downloadURL": "https://github.com/akergc47/NTVDroid/releases/download/ios-beta-0.2.13.5/NTVDroid-iPhone-0.2.13.5-unsigned.ipa",
+          "size": 35061334,
+          "minOSVersion": "16.1"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    },
+    {
       "name": "NTVDroid (Apple TV)",
       "bundleIdentifier": "com.akergc47.ntvdroid",
       "developerName": "akergc47",
