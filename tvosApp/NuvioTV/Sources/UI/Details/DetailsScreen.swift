@@ -5761,6 +5761,12 @@ struct TvDetailsContent: View {
     /// Holds Details' background trailer player via `@StateObject` so body rebuilds never
     /// allocate a throwaway `AVPlayer`, and offloads item teardown off the main thread.
     @StateObject private var trailerPlayerHolder = TvDetailsTrailerPlayerHolder()
+
+    /// NTVDroid: the fullscreen trailer turns on Spanish subtitles when it isn't dubbed.
+    private var trailerWantsSpanishCaptions: Bool {
+        let source: TrailerPlaybackSource? = trailerPlayerHolder.activeSource ?? trailerPlayerHolder.latestPlaybackSource
+        return LatinoTrailers.wantsSpanishCaptions(for: source?.youtubeVideoId)
+    }
     private var trailerPlayer: AVPlayer? { trailerPlayerHolder.player }
     /// The trailer paused because Details scrolled down (see `updateTrailerParkingForScroll`).
     @State private var isTrailerParkedForScroll = false
@@ -7052,10 +7058,7 @@ struct TvDetailsContent: View {
                             isReady: isTrailerRenderReady,
                             isUnavailable: trailerPlayerHolder.isTrailerUnavailable,
                             captions: trailerCaptions,
-                            autoSpanishCaptions: LatinoTrailers.wantsSpanishCaptions(
-                                for: trailerPlayerHolder.activeSource?.youtubeVideoId
-                                    ?? trailerPlayerHolder.latestPlaybackSource?.youtubeVideoId
-                            ),
+                            autoSpanishCaptions: trailerWantsSpanishCaptions,
                             onTrailerReady: {
                                 isTrailerRenderReady = true
                             },
@@ -17449,6 +17452,12 @@ struct TvStreamCard: View, Equatable {
     /// Told whether it goes on to the NAS.
     /// nil: it can't be downloaded.
     var downloadWay: DownloadLink.Way? = nil
+
+    /// Shown greyed out instead of Download; nothing when NTVDroid hides Downloads.
+    private var downloadObstacle: String? {
+        if onSelectPlayer == nil || downloadWay != nil || NTVDroidDefaults.isDownloadsHidden { return nil }
+        return DownloadLink.obstacle(for: stream)
+    }
     var onDownload: (Bool) -> Void = { _ in }
     /// Whether a downloaded file has its menu. Not in the player, which may be playing it.
     var managesDownload = false
@@ -17679,8 +17688,7 @@ struct TvStreamCard: View, Equatable {
         .modifier(TvStreamCardPlayWithMenu(
             downloaded: managesDownload && stream.isDownload ? stream : nil, onPlay: action, onSelectPlayer: onSelectPlayer,
             downloadWay: downloadWay, onDownload: onDownload,
-            obstacle: onSelectPlayer == nil || downloadWay != nil || NTVDroidDefaults.isDownloadsHidden
-                ? nil : DownloadLink.obstacle(for: stream)
+            obstacle: downloadObstacle
         ))
     }
 
