@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details
 
+import com.nuvio.app.features.sagas.SagaDetailsSection
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -891,6 +892,11 @@ fun MetaDetailsScreen(
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
                             )
+
+                            // NTVDroid: la portada «Saga - X» al final de la ficha
+                            item(key = "detail-saga") {
+                                SagaDetailsSection(meta = meta, horizontalPadding = contentHorizontalPadding)
+                            }
 
                             item(key = "detail-bottom-spacer") {
                                 Spacer(modifier = Modifier.height(nuvioSafeBottomPadding(32.dp)))

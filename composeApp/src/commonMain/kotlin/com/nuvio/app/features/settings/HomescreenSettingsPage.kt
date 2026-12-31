@@ -112,6 +112,10 @@ internal fun LazyListScope.homescreenSettingsContent(
             }
         }
     }
+    // NTVDroid: los ajustes de los mapas de sagas
+    item {
+        SagaSettingsSection(isTablet = isTablet)
+    }
     item {
         val catalogOnlyItems = items.filter { !it.isCollection }
         if (heroEnabled && catalogOnlyItems.isNotEmpty()) {

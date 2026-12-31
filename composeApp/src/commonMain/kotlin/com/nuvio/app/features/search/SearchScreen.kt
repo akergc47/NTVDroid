@@ -1,5 +1,6 @@
 package com.nuvio.app.features.search
 
+import com.nuvio.app.features.sagas.SearchSagasSection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -311,6 +312,14 @@ fun SearchScreen(
             } else {
                 val normalizedQuery = query.trim()
                 val isWaitingForSearch = normalizedQuery.isNotBlank() && lastRequestedQuery != normalizedQuery
+                // NTVDroid: las portadas «Saga - X» de lo buscado
+                item(key = "ntvdroid_sagas") {
+                    SearchSagasSection(
+                        query = normalizedQuery,
+                        sectionPadding = homeSectionPadding,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
                 when {
                     isWaitingForSearch -> {
                         items(2) {

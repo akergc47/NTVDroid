@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-ios-ipa
+  group: build-ios-ipa-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -107,6 +107,7 @@ jobs:
           ls -lh "$OUT"
 
       - name: Publicar en Releases
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ios-beta-${{ env.VERSION }}.${{ github.run_number }}
@@ -119,6 +120,7 @@ jobs:
           make_latest: false
 
       - name: Actualizar la fuente de SideStore / AltStore (apps.json)
+        if: github.ref == 'refs/heads/main'
         run: |
           git checkout -- iosApp/Configuration/Version.xcconfig
           rm -f local.properties

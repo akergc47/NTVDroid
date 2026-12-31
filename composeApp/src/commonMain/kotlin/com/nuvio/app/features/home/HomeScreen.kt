@@ -34,6 +34,7 @@ import com.nuvio.app.features.details.SeriesPrimaryAction
 import com.nuvio.app.features.details.seriesPrimaryAction
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeContinueWatchingSection
+import com.nuvio.app.features.sagas.HomeSagasSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.home.components.HomeHeroReservedSpace
 import com.nuvio.app.features.home.components.HomeHeroSection
@@ -844,6 +845,15 @@ fun HomeScreen(
                                 onItemLongPress = onContinueWatchingLongPress,
                             )
                         }
+                    }
+
+                    // NTVDroid: la fila de sagas, después de Continuar viendo
+                    item(key = "ntvdroid_sagas") {
+                        HomeSagasSection(
+                            sectionPadding = homeSectionPadding,
+                            modifier = Modifier.padding(bottom = homeRowBottomPadding),
+                            itemSpacing = homeRowItemSpacing,
+                        )
                     }
 
                     enabledHomeItems.forEach { settingsItem ->

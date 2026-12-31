@@ -177,6 +177,9 @@ import com.nuvio.app.features.profiles.parseHexColor
 import com.nuvio.app.features.profiles.profileAvatarImageUrl
 import com.nuvio.app.features.search.SearchScreen
 import com.nuvio.app.features.settings.SettingsScreen
+import com.nuvio.app.features.sagas.LocalSagaOpener
+import com.nuvio.app.features.sagas.SagaMapRequest
+import com.nuvio.app.features.sagas.SagaMapScreen
 import com.nuvio.app.features.settings.HomescreenSettingsScreen
 import com.nuvio.app.features.settings.MetaScreenSettingsScreen
 import com.nuvio.app.features.settings.ContinueWatchingSettingsScreen
@@ -272,6 +275,10 @@ private data class PendingP2pStreamOpen(
 
 @Serializable
 object HomescreenSettingsRoute
+
+/** El mapa de una saga (NTVDroid). [here]: abierto desde una ficha, los ids de ese título. */
+@Serializable
+data class SagaMapRoute(val packId: String, val here: List<String> = emptyList())
 
 @Serializable
 object MetaScreenSettingsRoute
@@ -1439,11 +1446,29 @@ private fun MainAppContent(
                 .background(MaterialTheme.nuvio.colors.background),
         ) {
             SharedTransitionLayout {
+                CompositionLocalProvider(
+                    LocalSagaOpener provides { request -> navController.navigate(SagaMapRoute(request.packId, request.here)) },
+                ) {
                 NavHost(
                     navController = navController,
                     startDestination = TabsRoute,
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                composable<SagaMapRoute> { backStackEntry ->
+                    val route = backStackEntry.toRoute<SagaMapRoute>()
+                    SagaMapScreen(
+                        request = SagaMapRequest(route.packId, route.here),
+                        onBack = { navController.popBackStack() },
+                        onOpenStop = { node ->
+                            coroutineScope.launch {
+                                val id = node.imdb ?: node.tmdb?.let { tmdb ->
+                                    TmdbService.tmdbToImdb(tmdbId = tmdb, mediaType = node.contentType)
+                                } ?: node.contentId
+                                navController.navigate(DetailRoute(type = node.contentType, id = id))
+                            }
+                        },
+                    )
+                }
                 composable<TabsRoute> {
                     PlatformBackHandler(
                         enabled = true,
@@ -2775,6 +2800,7 @@ private fun MainAppContent(
                             navController.navigate(DetailRoute(type = meta.type, id = meta.id))
                         },
                     )
+                }
                 }
                 }
             }
