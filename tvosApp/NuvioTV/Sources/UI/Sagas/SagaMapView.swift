@@ -180,7 +180,10 @@ private struct SagaMapStage: View {
             }
         }
         .onPlayPauseCommand {
-            if let next { onPlay(next) }
+            if let next {
+                SagaSounds.select()
+                onPlay(next)
+            }
         }
         .onExitCommand { onBack() }
         .onAppear {
@@ -210,6 +213,7 @@ private struct SagaMapStage: View {
     }
 
     private func ok(_ f: RoadFocus) {
+        SagaSounds.select()
         switch f {
         case .continueRoute:
             if let next { onPlay(next) }
@@ -229,8 +233,12 @@ private struct SagaMapStage: View {
 
     private func arrow(_ dx: Int, _ dy: Int, page: RoadPage) {
         switch nav.move(focus, dx: dx, dy: dy) {
-        case .to(let f): onFocus(f)
-        case .end: glide(to: page.maxScroll, page: page)
+        case .to(let f):
+            SagaSounds.move()
+            onFocus(f)
+        case .end:
+            SagaSounds.move()
+            glide(to: page.maxScroll, page: page)
         case .stay: break
         }
     }

@@ -10797,6 +10797,7 @@ private struct LayoutDiscoverySettingsView: View {
             .settingsPlaces([SettingsPlace(.home, "HOME LAYOUT")])
 
             SagaSettingsGroup(accentColor: accentColor)
+            NTVDroidHideGroup(accentColor: accentColor)
 
             SettingsGroup(
                 title: L10n.string("nav_live_tv", fallback: "Live TV"),

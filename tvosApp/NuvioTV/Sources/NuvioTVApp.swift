@@ -5079,7 +5079,7 @@ struct ContentView: View {
                 }
             },
             onBack: { leaveDetails() },
-            onCreateWatchParty: WatchPartyConfiguration.isEnabled ? { meta, episode in
+            onCreateWatchParty: TVTab.isWatchPartyEnabled ? { meta, episode in
                 createWatchPartyFromDetails(meta: meta, episode: episode)
             } : nil,
             onOpenTitle: { nextId, nextType, focusTarget, displayedRelatedItems, displayedPeople, displayedCompanies, displayedSimklRatings, displayedCollection in

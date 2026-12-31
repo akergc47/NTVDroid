@@ -20,6 +20,7 @@ enum SagaSettings {
     static let detailsKey = "nuvio.sagas.details"
     static let tmdbKey = "nuvio.sagas.tmdbCollections"
     static let lockedStopsKey = "nuvio.sagas.lockedStops"
+    static let soundKey = "nuvio.sagas.navigationSound"
     static let changedNotification = Notification.Name("nuvio.sagas.settings.changed")
 
     private static func bool(_ key: String) -> Bool {
@@ -36,6 +37,8 @@ enum SagaSettings {
     static var usesTmdbCollections: Bool { bool(tmdbKey) }
     /// Las paradas aún no alcanzadas se ven con candado (se abren igual).
     static var showsLockedStops: Bool { bool(lockedStopsKey) }
+    /// El clic al moverse por el mapa de una saga.
+    static var navigationSound: Bool { bool(soundKey) }
 }
 
 // MARK: - Estado para dibujar
