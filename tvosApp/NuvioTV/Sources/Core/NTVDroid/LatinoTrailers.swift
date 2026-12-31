@@ -132,13 +132,18 @@ enum LatinoTrailers {
             guard video.site?.caseInsensitiveCompare("YouTube") == .orderedSame,
                   let key = video.key?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else { continue }
             let type = video.type?.lowercased() ?? ""
-            let typeRank = type == "trailer" ? 2 : (type == "teaser" ? 1 : 0)
+            var typeRank: Int = 0
+            if type == "trailer" { typeRank = 2 } else if type == "teaser" { typeRank = 1 }
             guard typeRank > 0, let classified = classify(video, original: original) else { continue }
             let kind = classified.0
             let kindRank = classified.1
             let name = folded(video.name ?? "")
-            let latinoBonus = (name.contains("latino") || name.contains("latam")) ? 1 : 0
-            let rank = [kindRank, typeRank, latinoBonus, video.official == true ? 1 : 0, video.size ?? 0]
+            var latinoBonus: Int = 0
+            if name.contains("latino") || name.contains("latam") { latinoBonus = 1 }
+            var officialBonus: Int = 0
+            if video.official == true { officialBonus = 1 }
+            let size: Int = video.size ?? 0
+            let rank: [Int] = [kindRank, typeRank, latinoBonus, officialBonus, size]
             let published = video.published_at ?? ""
             if let current = best {
                 if rank.lexicographicallyPrecedes(current.rank) { continue }

@@ -12308,8 +12308,11 @@ struct AVPlayerFullscreenOverlay: View {
         guard autoSpanishCaptions, selectedSubtitleId == nil else { return }
         let spanish = captions.filter { $0.language.lowercased().hasPrefix("es") }
         func score(_ caption: NuvioSubtitle) -> Int {
-            let language = caption.language.lowercased()
-            return (caption.label == nil ? 2 : 0) + (language == "es-419" || language == "es-mx" ? 1 : 0)
+            let language: String = caption.language.lowercased()
+            var total: Int = 0
+            if caption.label == nil { total += 2 }
+            if language == "es-419" || language == "es-mx" { total += 1 }
+            return total
         }
         if let caption = spanish.max(by: { score($0) < score($1) }) {
             selectedSubtitleId = Self.captionOptionID(caption.url)

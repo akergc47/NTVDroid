@@ -52,16 +52,20 @@ enum SagaSounds {
         let count = Int(Double(rate) * duration)
         var noise: UInt32 = 0x1234_5678
         var samples = [Int16](repeating: 0, count: count)
+        let omega: Double = 2.0 * Double.pi * frequency
+        let peak: Double = Double(Int16.max)
         for i in 0..<count {
-            let t = Double(i) / Double(rate)
+            let t: Double = Double(i) / Double(rate)
             noise = noise &* 1_664_525 &+ 1_013_904_223
-            let white = Double(Int32(bitPattern: noise)) / Double(Int32.max)
-            let attack = min(1, t / 0.0015)
-            let envelope = attack * exp(-decay * t)
-            let body = sin(2 * .pi * frequency * t) * 0.8 + sin(2 * .pi * frequency * 2.01 * t) * 0.2
-            let click = white * exp(-900 * t) * 0.35
-            let value = (body * envelope + click) * volume
-            samples[i] = Int16(max(-1, min(1, value)) * Double(Int16.max))
+            let white: Double = Double(Int32(bitPattern: noise)) / Double(Int32.max)
+            let attack: Double = min(1.0, t / 0.0015)
+            let envelope: Double = attack * exp(-decay * t)
+            let low: Double = sin(omega * t) * 0.8
+            let high: Double = sin(omega * 2.01 * t) * 0.2
+            let click: Double = white * exp(-900.0 * t) * 0.35
+            let mixed: Double = ((low + high) * envelope + click) * volume
+            let clamped: Double = max(-1.0, min(1.0, mixed))
+            samples[i] = Int16(clamped * peak)
         }
         return wav(samples, rate: rate)
     }
