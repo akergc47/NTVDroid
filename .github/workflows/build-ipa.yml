@@ -44,6 +44,14 @@ jobs:
           mise install
           mise exec -- tuist version
 
+      - name: Número de compilación
+        # SideStore y AltStore detectan una actualización por este número, así que sube en cada compilación.
+        run: |
+          BUILD=$((100 + GITHUB_RUN_NUMBER))
+          sed -i '' -E "s/^let projectVersion = \".*\"/let projectVersion = \"${BUILD}\"/" tvosApp/Project.swift
+          grep -n '^let projectVersion' tvosApp/Project.swift
+          echo "BUILD=${BUILD}" >> "$GITHUB_ENV"
+
       - name: Generar el proyecto
         run: mise exec -- tuist generate --path tvosApp --no-open
 
@@ -69,3 +77,19 @@ jobs:
             Commit: ${{ github.sha }}
           files: ${{ runner.temp }}/ipa/NTVDroid-*.ipa
           make_latest: true
+
+      - name: Actualizar la fuente de SideStore / AltStore (apps.json)
+        env:
+          IPA_DIR: ${{ runner.temp }}/ipa
+        run: |
+          TAG="tvos-beta-${VERSION}.${GITHUB_RUN_NUMBER}"
+          IPA="${IPA_DIR}/NTVDroid-${VERSION}.${GITHUB_RUN_NUMBER}-unsigned.ipa"
+          NOTES=$(git log -1 --pretty=%s)
+          git checkout -- tvosApp/Project.swift
+          python3 scripts/make_source.py "${GITHUB_REPOSITORY}" "$TAG" "$VERSION" "$BUILD" "$IPA" "$NOTES"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add apps.json
+          git commit -m "Fuente de SideStore: NTVDroid ${VERSION} (${BUILD}) [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

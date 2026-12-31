@@ -7,6 +7,22 @@ Fork personal de [NuvioTVOS](https://github.com/bobsupra/NuvioTVOS) (Apple TV) c
 - **IPA:** cada cambio en `main` se compila con GitHub Actions (`.github/workflows/build-ipa.yml`) y queda en Releases, sin firmar, para instalar con tu herramienta de sideload.
 - **Ajustes:** Ajustes › Inicio › Sagas; el orden de la portada en la ficha se cambia en Ajustes › Detalles (sección «Saga»).
 
+<p align="center">
+  <a href="https://intradeus.github.io/http-protocol-redirector?r=sidestore://source?url=https://raw.githubusercontent.com/akergc47/NTVDroid/main/apps.json"><img src="https://img.shields.io/badge/Agregar_a-SideStore-007AFF?style=for-the-badge&logo=apple&logoColor=white" alt="Agregar a SideStore"></a>
+  &nbsp;
+  <a href="https://intradeus.github.io/http-protocol-redirector?r=altstore://source?url=https://raw.githubusercontent.com/akergc47/NTVDroid/main/apps.json"><img src="https://img.shields.io/badge/Agregar_a-AltStore-1C9C84?style=for-the-badge&logo=apple&logoColor=white" alt="Agregar a AltStore"></a>
+  &nbsp;
+  <a href="https://github.com/akergc47/NTVDroid/releases/latest"><img src="https://img.shields.io/badge/Descargar-.ipa-111111?style=for-the-badge&logo=github&logoColor=white" alt="Descargar IPA"></a>
+</p>
+
+**Fuente de SideStore / AltStore / atvloadly** (se actualiza sola con cada compilación):
+
+```
+https://raw.githubusercontent.com/akergc47/NTVDroid/main/apps.json
+```
+
+NTVDroid es una app de Apple TV (tvOS 18 o más nuevo): se instala en la Apple TV, no en el iPhone.
+
 ---
 
 <div align="center">
