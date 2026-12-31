@@ -1,13 +1,13 @@
 {
   "name": "NTVDroid",
   "identifier": "io.github.akergc47.ntvdroid",
-  "subtitle": "NuvioTVOS con mapas de sagas",
+  "subtitle": "Nuvio con mapas de sagas, para iPhone y Apple TV",
   "website": "https://github.com/akergc47/NTVDroid",
   "iconURL": "https://raw.githubusercontent.com/akergc47/NTVDroid/main/nuviotvos-icon.png",
   "tintColor": "007AFF",
   "apps": [
     {
-      "name": "NTVDroid",
+      "name": "NTVDroid (Apple TV)",
       "bundleIdentifier": "com.akergc47.ntvdroid",
       "developerName": "akergc47",
       "subtitle": "Nuvio para Apple TV con sagas",
@@ -17,6 +17,15 @@
       "category": "entertainment",
       "screenshots": [],
       "versions": [
+        {
+          "version": "3.6.2",
+          "buildVersion": "106",
+          "date": "2026-12-31T11:26:19Z",
+          "localizedDescription": "Tipos explícitos en las cuentas nuevas para que compilen rápido",
+          "downloadURL": "https://github.com/akergc47/NTVDroid/releases/download/tvos-beta-3.6.2.6/NTVDroid-3.6.2.6-unsigned.ipa",
+          "size": 148107456,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "3.6.2",
           "buildVersion": "93",
