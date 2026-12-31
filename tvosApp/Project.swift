@@ -48,7 +48,7 @@ let signingXCConfig: Path = .relativeToManifest("Configurations/Signing.xcconfig
 
 // MARK: - Shared values
 
-let bundleID = "com.pyksel.nuviotvos"
+let bundleID = "com.akergc47.ntvdroid"
 let marketingVersion = "3.6.2"
 let projectVersion = "93"
 // LibTrueHD 3.0.0 requires tvOS 18; APAC rendering itself is gated to tvOS 26+.
@@ -156,6 +156,10 @@ let appTarget: Target = .target(
         "NuvioTV/Resources/AppIcon.png",
         "NuvioTV/Resources/AudioLicenses/*.txt",
         "NuvioTV/Fonts/inter_variable.ttf",
+        // Mapas de sagas (Doomsday, GPL-3.0): packs, logos, emblemas y la letra Big Shoulders Display (OFL 1.1).
+        "NuvioTV/Fonts/big_shoulders_display.ttf",
+        "NuvioTV/Sagas.xcassets",
+        .folderReference(path: "NuvioTV/Resources/Sagas"),
         "NuvioTV/SplashScreen.storyboard",
         "NuvioTV/NuvioLaunchBanner.png",
         // Nuvio's launch animation (LaunchSplashOverlay), its notice and Lottie's licence.

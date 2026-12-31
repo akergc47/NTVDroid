@@ -1,3 +1,14 @@
+# NTVDroid
+
+Fork personal de [NuvioTVOS](https://github.com/bobsupra/NuvioTVOS) (Apple TV) con **mapas de sagas**: la fila «Sagas» en el Inicio (después de Continuar viendo), portadas «Saga - X» en Buscar y al final de la ficha, y el mapa de cada saga con sus rutas, capítulos y tu progreso (en blanco desde que empiezas a verla). Todo lo demás es NuvioTVOS tal cual, con el inicio de sesión de Nuvio que trae tus complementos, catálogos, plugins y claves.
+
+- **Licencia:** GPL-3.0, como NuvioTVOS (ver `LICENSE`).
+- **Datos de las sagas:** los packs, el aspecto de los mapas y sus emblemas vienen de Doomsday ([tjklint/jellyfin-doomsday](https://github.com/tjklint/jellyfin-doomsday), GPL-3.0), como los trae Nuvio One; los emblemas de game-icons.net (CC BY 3.0) y la letra Big Shoulders Display (OFL 1.1). Ver `tvosApp/NuvioTV/Resources/Sagas/AVISO.md`.
+- **IPA:** cada cambio en `main` se compila con GitHub Actions (`.github/workflows/build-ipa.yml`) y queda en Releases, sin firmar, para instalar con tu herramienta de sideload.
+- **Ajustes:** Ajustes › Inicio › Sagas; el orden de la portada en la ficha se cambia en Ajustes › Detalles (sección «Saga»).
+
+---
+
 <div align="center">
 
   <img src="https://github.com/tapframe/NuvioTV/blob/main/assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />

@@ -1,0 +1,77 @@
+name: Compilar IPA de Apple TV
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: NTVDroid (tvOS, sin firmar)
+    runs-on: macos-26
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Elegir Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XC" ]; then XC=/Applications/Xcode.app; fi
+          echo "Usando $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i -E "tvos|appletv" || true
+
+      - name: Revisar paquetes locales
+        run: |
+          test -f Vendor/LibTorrent/Package.swift
+          test -f MPVKit/Package.swift
+
+      - name: Instalar Tuist
+        run: |
+          brew install mise
+          mise trust --yes mise.toml || true
+          mise install
+          mise exec -- tuist version
+
+      - name: Generar el proyecto
+        run: mise exec -- tuist generate --path tvosApp --no-open
+
+      - name: Compilar y empaquetar el IPA
+        env:
+          NUVIO_IPA_OUTPUT_DIR: ${{ runner.temp }}/ipa
+          NUVIO_DERIVED_DATA_PATH: ${{ runner.temp }}/DerivedData
+        run: |
+          export PATH="$HOME/.local/share/mise/shims:$PATH"
+          bash scripts/build-ipa.sh --fast-zip
+          VERSION=$(grep -E '^let marketingVersion' tvosApp/Project.swift | sed -E 's/.*"(.*)".*/\1/')
+          cp "$NUVIO_IPA_OUTPUT_DIR/NuvioTV-unsigned.ipa" "$NUVIO_IPA_OUTPUT_DIR/NTVDroid-${VERSION}.${GITHUB_RUN_NUMBER}-unsigned.ipa"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          ls -lh "$NUVIO_IPA_OUTPUT_DIR"
+
+      - name: Guardar el IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: NTVDroid-ipa
+          path: ${{ runner.temp }}/ipa/NTVDroid-*.ipa
+          if-no-files-found: error
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tvos-beta-${{ env.VERSION }}.${{ github.run_number }}
+          name: NTVDroid ${{ env.VERSION }} (compilación ${{ github.run_number }})
+          body: |
+            NTVDroid: NuvioTVOS con mapas de sagas. IPA de Apple TV sin firmar, para instalar con tu herramienta de sideload.
+            Commit: ${{ github.sha }}
+          files: ${{ runner.temp }}/ipa/NTVDroid-*.ipa
+          make_latest: true

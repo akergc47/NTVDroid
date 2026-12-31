@@ -456,6 +456,8 @@ enum TVScreen: Equatable, CustomStringConvertible {
     case personBrowse(TmdbPersonMetadata)
     /// Full-screen multi-stream Live TV workspace.
     case liveMultiview(UUID)
+    /// El mapa de una saga (fila Sagas del Inicio, Buscar o la portada «Saga - X» de una ficha).
+    case sagaMap(SagaMapRequest)
 
     var description: String {
         switch self {
@@ -468,6 +470,7 @@ enum TVScreen: Equatable, CustomStringConvertible {
         case let .productionBrowse(company): return "productionBrowse(\(company.name))"
         case let .personBrowse(person): return "personBrowse(\(person.name))"
         case let .liveMultiview(id): return "liveMultiview(\(id.uuidString))"
+        case let .sagaMap(request): return "sagaMap(\(request.packId))"
         }
     }
 
@@ -963,6 +966,7 @@ struct ContentView: View {
     private enum DetailsBackDestination {
         case details(DetailsNavigationEntry)
         case personBrowse(TmdbPersonMetadata)
+        case sagaMap(SagaMapRequest)
     }
 
     private struct PartyDetailsDestination {
@@ -1220,7 +1224,7 @@ struct ContentView: View {
                         }
                 }
 
-            case .main, .details, .player, .cloudLibrary, .productionBrowse, .personBrowse, .liveMultiview:
+            case .main, .details, .player, .cloudLibrary, .productionBrowse, .personBrowse, .liveMultiview, .sagaMap:
                 // The tab view (Home included) stays mounted for the whole
                 // session; Details and Player are presented as overlays on TOP
                 // of it rather than replacing it. Returning therefore leaves
@@ -1764,7 +1768,7 @@ struct ContentView: View {
     private var fullScreenOverlayPresented: Bool {
         if isResolvingContinueWatchingStream { return true }
         switch activeScreen {
-        case .details, .player, .cloudLibrary, .productionBrowse, .personBrowse, .liveMultiview: return true
+        case .details, .player, .cloudLibrary, .productionBrowse, .personBrowse, .liveMultiview, .sagaMap: return true
         default: return false
         }
     }
@@ -1817,7 +1821,7 @@ struct ContentView: View {
                 }
                 productionBrowseReturn = nil
             }
-        case .personBrowse:
+        case .personBrowse, .sagaMap:
             leaveDetails()
         case .liveMultiview:
             exitMultiviewToLiveTV(previewHandoff: nil)
@@ -1872,6 +1876,10 @@ struct ContentView: View {
                 pendingDetailsFocusRequest = nil
                 detailsLibraryWatchedContext = nil
                 activeScreen = .personBrowse(person)
+            case let .sagaMap(request):
+                pendingDetailsFocusRequest = nil
+                detailsLibraryWatchedContext = nil
+                activeScreen = .sagaMap(request)
             case nil:
                 pendingDetailsFocusRequest = nil
                 activeScreen = .main
@@ -1904,6 +1912,15 @@ struct ContentView: View {
         focusEpisode: DetailsEpisodeFocus? = nil,
         libraryWatchedContext: LibraryWatchedContext? = nil
     ) {
+        // Una saga (fila Sagas del Inicio o Buscar): se abre su mapa en lugar de una ficha.
+        if SagaMeta.isSaga(type: type), let packId = SagaMeta.packId(from: id) {
+            detailsBackStack.removeAll()
+            pendingDetailsFocusRequest = nil
+            pendingDetailsPlaybackRequestID = nil
+            detailsReturnDestination = returnDestination
+            activeScreen = .sagaMap(SagaMapRequest(packId: packId, session: SagaMapMemory.nextSession()))
+            return
+        }
         TVHomeDebugTrace.log(
             "details.open.root id=\(id) type=\(type) returnDest=\(returnDestination)"
         )
@@ -1925,6 +1942,52 @@ struct ContentView: View {
             pendingDetailsPlaybackRequestID = nil
         }
         activeScreen = .details(id: id, type: type)
+    }
+
+    /// Una parada del mapa de una saga: su ficha (en el episodio que sigue, si es una serie) con el mapa
+    /// detrás, para regresar con Menú/B exactamente a esa parada.
+    private func openStopFromSagaMap(_ stop: FranchiseStop, request: SagaMapRequest, play: Bool) {
+        let node = stop.node
+        detailsBackStack.append(.sagaMap(request))
+        pendingDetailsFocusRequest = nil
+        detailsCollectionContext = nil
+        detailsLibraryWatchedContext = nil
+        detailsPlaybackPicksSource = false
+        if node.tv, let season = stop.season, let episode = stop.episode {
+            detailsFocusEpisode = DetailsEpisodeFocus(metaID: node.contentId, season: season, episode: episode)
+        } else {
+            detailsFocusEpisode = nil
+        }
+        if play && !node.tv {
+            nextDetailsPlaybackRequestID &+= 1
+            pendingDetailsPlaybackRequestID = nextDetailsPlaybackRequestID
+            reopenStreamPickerOnDetails = false
+            reopenStreamPickerEpisode = nil
+            reopenStreamPickerResumePosition = nil
+            reopenStreamPickerForceRefresh = false
+        } else {
+            pendingDetailsPlaybackRequestID = nil
+        }
+        activeScreen = .details(id: node.contentId, type: node.contentType)
+    }
+
+    /// La portada «Saga - X» de una ficha: el mapa con la ficha detrás.
+    private func openSagaMapFromDetails(_ request: SagaMapRequest) {
+        if case let .details(id, type) = activeScreen {
+            pendingDetailsFocusRequest = nil
+            let transition = DetailsNavigationContextTransition.pushingCurrentDetails(
+                id: id,
+                type: type,
+                libraryWatchedContext: detailsLibraryWatchedContext
+            )
+            detailsBackStack.append(.details(transition.backStackEntry))
+            detailsLibraryWatchedContext = transition.activeLibraryWatchedContext
+        } else {
+            detailsBackStack.removeAll()
+        }
+        withAnimation(.easeInOut(duration: 0.28)) {
+            activeScreen = .sagaMap(request)
+        }
     }
 
     private func collectionContext(
@@ -4451,6 +4514,11 @@ struct ContentView: View {
                 // nothing to refract) — it's only `.disabled` so its cards can't
                 // steal focus, and the menu re-grabs focus if the engine drifts.
                 .opacity(fullScreenOverlayPresented ? 0 : 1)
+                .onAppear { SagaCatalog.shared.start() }
+                .onReceive(NotificationCenter.default.publisher(for: SagaNavigation.openNotification)) { note in
+                    guard let request = note.object as? SagaMapRequest else { return }
+                    openSagaMapFromDetails(request)
+                }
                 // Going back from Details, Home is there again at once, under Details as it
                 // fades out. Fading in while Details faded out, both were half see-through
                 // midway and the dark background showed through: a blink. (Going in, Details
@@ -4577,6 +4645,28 @@ struct ContentView: View {
                         withAnimation(.easeInOut(duration: 0.28)) {
                             detailsBackStack.append(.personBrowse(person))
                             activeScreen = .details(id: title.id, type: title.type)
+                        }
+                    },
+                    onBack: { leaveDetails() }
+                )
+                .transition(.leavingScreen)
+                .onDisappear {
+                    detailsDidDisappearGeneration &+= 1
+                }
+                .zIndex(1)
+            }
+
+            if case .sagaMap(let request) = activeScreen {
+                SagaMapView(
+                    request: request,
+                    onOpen: { stop in
+                        withAnimation(.easeInOut(duration: 0.28)) {
+                            openStopFromSagaMap(stop, request: request, play: false)
+                        }
+                    },
+                    onPlay: { stop in
+                        withAnimation(.easeInOut(duration: 0.28)) {
+                            openStopFromSagaMap(stop, request: request, play: true)
                         }
                     },
                     onBack: { leaveDetails() }
@@ -10075,6 +10165,8 @@ struct TVHomeView: View {
     @State private var homeSettingsReadThrough = TVHomeSettingsReadThrough()
     @AppStorage(SettingsKey.ambientMode) private var ambientModeEnabled = false
     @State private var ambientSlides: [AmbientModeOverlay.Slide] = []
+    /// Las sagas de la fila «Sagas»: se vuelve a dibujar cuando cambia su progreso.
+    @ObservedObject private var sagaCatalog = SagaCatalog.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.cardAppearance) private var cardAppearance
 
@@ -15146,6 +15238,7 @@ struct TVHomeView: View {
     }
 
     private func effectiveTileShape(for section: TVHomeSection) -> CollectionTileShape {
+        if section.id == SagaMeta.homeSectionId { return .poster }
         if section.id == TVHomeSection.continueWatchingId || section.id == TVHomeSection.upcomingId
             || section.id == TVHomeSection.calendarTodayId {
             // TV App: landscape cards, as in the Apple TV app's Continue Watching row.
@@ -15206,7 +15299,7 @@ struct TVHomeView: View {
         )
 
         if let cached = focusWork.cachedVisibleSections, cached.signature == signature {
-            return cached.sections
+            return withSagaRow(cached.sections)
         }
 
         let resumeSection = TVHomeSection(
@@ -15272,7 +15365,19 @@ struct TVHomeView: View {
             signature: signature,
             sections: contentSections
         )
-        return contentSections
+        return withSagaRow(contentSections)
+    }
+
+    /// La fila «Sagas» (mapas de sagas) en el Inicio, después de Continuar viendo. Dentro de una colección no va.
+    private func withSagaRow(_ sections: [TVHomeSection]) -> [TVHomeSection] {
+        guard collectionHome == nil, SagaSettings.showsHomeRow, let state = sagaCatalog.state else { return sections }
+        let items = state.covers().map { SagaMeta.meta($0) }
+        guard !items.isEmpty else { return sections }
+        let row = TVHomeSection(id: SagaMeta.homeSectionId, title: "Sagas", items: items, posterShape: "poster")
+        var out = sections.filter { $0.id != SagaMeta.homeSectionId }
+        let index = out.firstIndex(where: { $0.id == TVHomeSection.continueWatchingId }).map { $0 + 1 } ?? 0
+        out.insert(row, at: min(index, out.count))
+        return out
     }
 
     /// Held cards in the Continue Watching / Upcoming row open the resume menu; every other
@@ -19663,6 +19768,7 @@ enum TVDetailsSection: String, CaseIterable, Identifiable, Codable {
     case network
     case production
     case comments
+    case saga
 
     var id: String { rawValue }
 
@@ -19681,6 +19787,8 @@ enum TVDetailsSection: String, CaseIterable, Identifiable, Codable {
             self = .production
         case "comments":
             self = .comments
+        case "saga", "sagas":
+            self = .saga
         default:
             return nil
         }
@@ -19700,6 +19808,8 @@ enum TVDetailsSection: String, CaseIterable, Identifiable, Codable {
             return L10n.string("details_production", fallback: "Production")
         case .comments:
             return L10n.string("details_comments", fallback: "Comments")
+        case .saga:
+            return "Saga"
         }
     }
 
@@ -19717,6 +19827,8 @@ enum TVDetailsSection: String, CaseIterable, Identifiable, Codable {
             return L10n.string("tvos_settings_details_section_production_subtitle", fallback: "Production companies and studios")
         case .comments:
             return L10n.string("tvos_settings_details_section_comments_subtitle", fallback: "Trakt reviews and viewer comments")
+        case .saga:
+            return "Portada «Saga - X» que abre el mapa de su saga"
         }
     }
 }
@@ -19724,7 +19836,7 @@ enum TVDetailsSection: String, CaseIterable, Identifiable, Codable {
 /// User-controlled ordering and visibility of sections on the Details screen (Settings → Layout → Details Sections).
 enum TVDetailsSectionOrder {
     static let changedNotification = Notification.Name("nuvio.tv.detailsSectionOrder.changed")
-    static let defaultOrder: [TVDetailsSection] = [.episodes, .cast, .related, .network, .production, .comments]
+    static let defaultOrder: [TVDetailsSection] = [.episodes, .cast, .related, .network, .production, .comments, .saga]
 
     static func currentOrder(in settings: UserDefaults = ProfileSettings.current) -> [TVDetailsSection] {
         var result: [TVDetailsSection] = []

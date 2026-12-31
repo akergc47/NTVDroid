@@ -247,10 +247,26 @@ class NetflixSearchViewModel: ObservableObject {
         if isLoading { isLoading = false }
     }
 
+    /// Lo buscado, para las sagas que coinciden.
+    private var sagaQuery = ""
+    private var sagaSearchTask: Task<Void, Never>?
+
     func performSearch(query: String) {
         invalidateSourceCacheIfNeeded()
         refreshPeopleSearchAvailability()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        sagaQuery = trimmed
+        sagaSearchTask?.cancel()
+        if trimmed.count >= 3 {
+            // con la clave de TMDB de tu cuenta: la colección de películas que se llame así, armada como saga
+            sagaSearchTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard !Task.isCancelled else { return }
+                await SagaCatalog.shared.searchTmdb(trimmed)
+                guard !Task.isCancelled, let self, self.sagaQuery == trimmed else { return }
+                self.applyFilter()
+            }
+        }
         // CloudStream searches for other words stop: nobody waits for them (CS3Bridge).
         CS3Runtime.shared.stop([.search], except: { $0 == .search(CS3Work.Purpose.words(trimmed)) })
         let cacheKey = Self.normalizedQueryKey(trimmed)
@@ -470,11 +486,16 @@ class NetflixSearchViewModel: ObservableObject {
     }
 
     private func applyFilter() {
-        let shown: [NuvioMeta] = switch selectedType {
+        var shown: [NuvioMeta] = switch selectedType {
         case .all: allResults
         case .movie: allResults.filter { $0.type == "movie" }
         case .series: allResults.filter { $0.type == "series" }
         case .people: []
+        }
+        // Las sagas de lo buscado van primero, como portadas «Saga - X» que abren su mapa.
+        if selectedType == .all {
+            let sagas = SagaCatalog.shared.matches(sagaQuery).map { SagaMeta.meta($0, prefix: "Saga - ") }
+            if !sagas.isEmpty { shown = sagas + shown.filter { !SagaMeta.isSaga($0) } }
         }
         // Every field is compared, so an enriched title with the same id still shows.
         if results != shown { results = shown }

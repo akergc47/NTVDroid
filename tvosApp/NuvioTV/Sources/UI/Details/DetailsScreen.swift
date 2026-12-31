@@ -5526,6 +5526,7 @@ private enum TvDetailsFocusSection: Hashable {
     case network
     case production
     case comments
+    case saga
 }
 
 private enum TvDetailsLowerSection: Hashable {
@@ -6539,6 +6540,31 @@ struct TvDetailsContent: View {
                         || !isDetailsFocusReachable(.production)
                 )
             }
+        case .saga:
+            if let saga = sagaForDetails(meta) {
+                SagaDetailsSection(
+                    saga: saga,
+                    entryLocked: focusedDetailsSection != .saga,
+                    onSelect: {
+                        cancelFocusRestoration()
+                        stopBackgroundTrailer(manual: false)
+                        SagaNavigation.open(SagaCatalog.shared.open(saga))
+                    },
+                    onFocus: {
+                        guard focusRestoreAttemptTarget == nil else { return }
+                        if focusedDetailsSection != .saga {
+                            focusedDetailsSection = .saga
+                        }
+                    },
+                    onBack: handleDetailsBack
+                )
+                .padding(.top, 40)
+                .id(TvDetailsScrollID.sagaSection)
+                .disabled(
+                    restoreEpisodeKey != nil
+                        || !isDetailsFocusReachable(.saga)
+                )
+            }
         case .comments:
             if hasCommentRows {
                 commentRows(scrollProxy: scrollProxy)
@@ -6550,6 +6576,12 @@ struct TvDetailsContent: View {
                     )
             }
         }
+    }
+
+    /// La saga de este título (portada «Saga - X» al final de la ficha), si tiene.
+    private func sagaForDetails(_ meta: NuvioMeta?) -> SagaForDetails? {
+        guard let meta, !SagaMeta.isSaga(meta) else { return nil }
+        return SagaCatalog.shared.saga(for: meta, collection: uiState.collection)
     }
 
     /// Trakt's comments, and an anime's reviews from AniList and MAL (`AnimeReviews`).
@@ -7414,6 +7446,7 @@ struct TvDetailsContent: View {
         case .network: return TvDetailsScrollID.networkSection
         case .production: return TvDetailsScrollID.productionSection
         case .comments: return TvDetailsScrollID.commentsSection
+        case .saga: return TvDetailsScrollID.sagaSection
         }
     }
 
@@ -7696,6 +7729,7 @@ struct TvDetailsContent: View {
         case .network: return .configured(.network)
         case .production: return .configured(.production)
         case .comments: return .configured(.comments)
+        case .saga: return .configured(.saga)
         }
     }
 
@@ -7961,6 +7995,10 @@ struct TvDetailsContent: View {
                     if hasCommentRows {
                         order.append(.comments)
                     }
+                case .saga:
+                    if sagaForDetails(uiState.meta) != nil {
+                        order.append(.saga)
+                    }
                 }
             }
         }
@@ -8181,6 +8219,7 @@ private enum TvDetailsScrollID {
     static let productionSection = "tv-details-production"
     static let networkSection = "tv-details-network"
     static let commentsSection = "tv-details-comments"
+    static let sagaSection = "tv-details-saga"
 }
 
 private struct TvDetailsScrollOffsetKey: PreferenceKey {

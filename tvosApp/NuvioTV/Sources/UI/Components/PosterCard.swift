@@ -694,6 +694,13 @@ struct PosterCard: View {
                 placeholderView
             }
             .frame(width: cardWidth, height: cardHeight)
+            .overlay {
+                // Una saga (fila Sagas, Buscar): su portada dibujada en lugar de un póster.
+                if SagaMeta.isSaga(meta) {
+                    SagaMetaCoverArt(meta: meta)
+                        .frame(width: cardWidth, height: cardHeight)
+                }
+            }
             .scaleEffect(shouldBlurNextUpArtwork ? 1.08 : 1.0)
             .blur(radius: shouldBlurNextUpArtwork ? 16 : 0)
             .clipped()
@@ -2712,6 +2719,12 @@ struct PosterGridCard: View {
                 placeholder
             }
             .frame(width: width, height: height)
+            .overlay {
+                if SagaMeta.isSaga(meta) {
+                    SagaMetaCoverArt(meta: meta)
+                        .frame(width: width, height: height)
+                }
+            }
             #if os(tvOS)
             .overlay {
                 // Settings → Poster Card Style → Animated artwork.

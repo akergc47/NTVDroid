@@ -54,7 +54,7 @@
 		<string>zh-Hant</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Nuvio TV</string>
+	<string>NTVDroid</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconFile</key>
@@ -144,6 +144,7 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>inter_variable.ttf</string>
+		<string>big_shoulders_display.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
