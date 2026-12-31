@@ -2904,6 +2904,16 @@ actor YouTubeTrailerResolver {
         guard meta.supportsTrailerLookup else { return nil }
         let mode = sourceModeProvider()
 
+        // NTVDroid: con los tráilers en español, primero el doblado al latino, luego el
+        // subtitulado y luego el original (el reproductor le pone subtítulos en español).
+        if mode == .auto || mode == .youtubeOnly,
+           !AnimeSource.isAnimeTitleID(meta.id),
+           LatinoTrailers.isActive(language: preferredLanguageProvider()),
+           let pick = await LatinoTrailers.pick(for: meta),
+           let source = await youtubeSource(pick.videoId, meta: meta, preview: preview) {
+            return source
+        }
+
         switch mode {
         case .trailerioOnly:
             if AnimeSource.isAnimeTitleID(meta.id) {
@@ -7042,6 +7052,10 @@ struct TvDetailsContent: View {
                             isReady: isTrailerRenderReady,
                             isUnavailable: trailerPlayerHolder.isTrailerUnavailable,
                             captions: trailerCaptions,
+                            autoSpanishCaptions: LatinoTrailers.wantsSpanishCaptions(
+                                for: trailerPlayerHolder.activeSource?.youtubeVideoId
+                                    ?? trailerPlayerHolder.latestPlaybackSource?.youtubeVideoId
+                            ),
                             onTrailerReady: {
                                 isTrailerRenderReady = true
                             },
@@ -11457,6 +11471,8 @@ struct AVPlayerFullscreenOverlay: View {
     let liveStartedAt: Date?
     /// The trailer's YouTube caption tracks, offered beside the stream's own subtitles.
     let captions: [NuvioSubtitle]
+    /// NTVDroid: turns on Spanish subtitles by itself when the trailer isn't dubbed to Spanish.
+    let autoSpanishCaptions: Bool
     let onTrailerReady: () -> Void
     let onDismiss: () -> Void
 
@@ -11470,6 +11486,7 @@ struct AVPlayerFullscreenOverlay: View {
         liveProgrammes: [IPTVProgramme] = [],
         liveStartedAt: Date? = nil,
         captions: [NuvioSubtitle] = [],
+        autoSpanishCaptions: Bool = false,
         onTrailerReady: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
@@ -11482,6 +11499,7 @@ struct AVPlayerFullscreenOverlay: View {
         self.liveProgrammes = liveProgrammes
         self.liveStartedAt = liveStartedAt
         self.captions = captions
+        self.autoSpanishCaptions = autoSpanishCaptions
         self.onTrailerReady = onTrailerReady
         self.onDismiss = onDismiss
     }
@@ -11755,6 +11773,7 @@ struct AVPlayerFullscreenOverlay: View {
         }
         .onChange(of: captions) { _, newCaptions in
             // Another trailer took over: its tracks replace the old ones.
+            defer { autoSelectSpanishCaptionsIfNeeded() }
             guard let selected = selectedSubtitleId, selected.hasPrefix("yt:"),
                   !newCaptions.contains(where: { Self.captionOptionID($0.url) == selected }) else { return }
             clearCaption()
@@ -12167,6 +12186,7 @@ struct AVPlayerFullscreenOverlay: View {
             guard !Task.isCancelled, player.currentItem === item else { return }
             self.audibleGroup = audible
             self.legibleGroup = legible
+            autoSelectSpanishCaptionsIfNeeded()
             if isLive, showControls,
                let currentControl = focusedControl,
                !transportFocusOrder.contains(currentControl) {
@@ -12276,6 +12296,32 @@ struct AVPlayerFullscreenOverlay: View {
         }
         controlsAutoHideSuspended = false
         scheduleControlsHide(after: 10.0)
+    }
+
+    /// NTVDroid: a trailer that isn't dubbed to Spanish starts with Spanish subtitles when the
+    /// video has them (YouTube's own track first, then one inside the stream). Nothing changes
+    /// once the user has picked subtitles, or None.
+    private func autoSelectSpanishCaptionsIfNeeded() {
+        guard autoSpanishCaptions, selectedSubtitleId == nil else { return }
+        let spanish = captions.filter { $0.language.lowercased().hasPrefix("es") }
+        func score(_ caption: NuvioSubtitle) -> Int {
+            let language = caption.language.lowercased()
+            return (caption.label == nil ? 2 : 0) + (language == "es-419" || language == "es-mx" ? 1 : 0)
+        }
+        if let caption = spanish.max(by: { score($0) < score($1) }) {
+            selectedSubtitleId = Self.captionOptionID(caption.url)
+            loadCaption(caption.url)
+            return
+        }
+        guard let item = player.currentItem, let group = legibleGroup else { return }
+        let option = group.options.first { option in
+            let tag = (option.extendedLanguageTag ?? option.locale?.identifier ?? "").lowercased()
+            return tag.hasPrefix("es")
+        }
+        if let option {
+            item.select(option, in: group)
+            selectedSubtitleId = option.displayName + (option.locale?.identifier ?? "")
+        }
     }
 
     /// Fetches the YouTube track and draws it; back to None when it can't be read.
@@ -16224,7 +16270,8 @@ private struct TvStreamPickerOverlay: View {
     }
 
     private func downloadWay(_ stream: NuvioStream) -> DownloadLink.Way? {
-        DownloadLink.way(for: stream, hasDebrid: hasDebrid, hasP2P: hasP2P)
+        guard !NTVDroidDefaults.isDownloadsHidden else { return nil }
+        return DownloadLink.way(for: stream, hasDebrid: hasDebrid, hasP2P: hasP2P)
     }
 
     private var streamPanel: some View {
@@ -17632,7 +17679,8 @@ struct TvStreamCard: View, Equatable {
         .modifier(TvStreamCardPlayWithMenu(
             downloaded: managesDownload && stream.isDownload ? stream : nil, onPlay: action, onSelectPlayer: onSelectPlayer,
             downloadWay: downloadWay, onDownload: onDownload,
-            obstacle: onSelectPlayer == nil || downloadWay != nil ? nil : DownloadLink.obstacle(for: stream)
+            obstacle: onSelectPlayer == nil || downloadWay != nil || NTVDroidDefaults.isDownloadsHidden
+                ? nil : DownloadLink.obstacle(for: stream)
         ))
     }
 

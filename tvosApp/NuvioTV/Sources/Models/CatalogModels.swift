@@ -14497,6 +14497,8 @@ enum ProfileSettings {
         }
         _ = SimklAuthStore.state(in: suite, profileScope: id, tokenStorage: SimklKeychainTokenStorage())
         _ = WeTrakrAuthStore.state(in: suite, profileScope: id, tokenStorage: WeTrakrKeychainTokenStorage())
+        // NTVDroid: latino y tráilers de inicio, antes de que la migración fije el sonido apagado.
+        NTVDroidDefaults.apply(to: suite)
         migrateTrailerSoundIfNeeded(in: suite)
         SettingsBackground.migrateRemovedChoices(in: suite)
         clearMisimportedNextEpisodeCountdownIfNeeded(in: suite)

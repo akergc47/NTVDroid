@@ -9,6 +9,7 @@ struct SagaSettingsGroup: View {
     @AppStorage(SagaSettings.detailsKey, store: .standard) private var details = true
     @AppStorage(SagaSettings.tmdbKey, store: .standard) private var tmdb = true
     @AppStorage(SagaSettings.lockedStopsKey, store: .standard) private var lockedStops = true
+    @AppStorage(SagaSettings.soundKey, store: .standard) private var sound = true
     @State private var confirmsReset = false
     @State private var confirmsClear = false
 
@@ -51,6 +52,13 @@ struct SagaSettingsGroup: View {
                 title: "Candado en lo que falta",
                 subtitle: "Las paradas a las que aún no llegas se ven en gris con candado (se abren igual)",
                 isOn: binding($lockedStops),
+                accentColor: accentColor
+            )
+            .settingsLeaf(.home, section: "HOME LAYOUT")
+            SettingsToggleRow(
+                title: "Sonido al moverte",
+                subtitle: "Un clic al pasar por las películas y series del mapa de una saga",
+                isOn: binding($sound),
                 accentColor: accentColor
             )
             .settingsLeaf(.home, section: "HOME LAYOUT")

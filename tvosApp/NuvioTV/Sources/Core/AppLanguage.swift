@@ -227,6 +227,8 @@ final class AppLocaleManager: ObservableObject {
     @Published private(set) var revision: UInt = 0
 
     private init() {
+        // NTVDroid: sin idioma elegido, la app arranca en español latino.
+        NTVDroidDefaults.applyToStandard()
         // Prefer the active profile store (matches @AppStorage), then standard.
         let stored = ProfileSettings.current.string(forKey: Self.storageKey)
             ?? UserDefaults.standard.string(forKey: Self.storageKey)
