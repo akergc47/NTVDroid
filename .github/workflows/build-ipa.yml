@@ -59,13 +59,6 @@ jobs:
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           ls -lh "$NUVIO_IPA_OUTPUT_DIR"
 
-      - name: Guardar el IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: NTVDroid-ipa
-          path: ${{ runner.temp }}/ipa/NTVDroid-*.ipa
-          if-no-files-found: error
-
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
