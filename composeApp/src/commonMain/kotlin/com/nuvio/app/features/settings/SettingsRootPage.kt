@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -135,13 +137,25 @@ internal fun LazyListScope.settingsRootContent(
                         isTablet = isTablet,
                         onClick = onContentDiscoveryClick,
                     )
+                    // NTVDroid: Descargas se puede ocultar
+                    val hideDownloads by NtvdroidSettings.hideDownloads.collectAsStateWithLifecycle()
+                    if (!hideDownloads) {
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsNavigationRow(
+                            title = stringResource(Res.string.compose_settings_root_downloads_title),
+                            description = stringResource(Res.string.compose_settings_root_downloads_description),
+                            icon = Icons.Rounded.CloudDownload,
+                            isTablet = isTablet,
+                            onClick = onDownloadsClick,
+                        )
+                    }
                     SettingsGroupDivider(isTablet = isTablet)
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.compose_settings_root_downloads_title),
-                        description = stringResource(Res.string.compose_settings_root_downloads_description),
-                        icon = Icons.Rounded.CloudDownload,
+                    SettingsSwitchRow(
+                        title = "Ocultar Descargas",
+                        description = "Quita Descargas de Ajustes y la opción «Descargar» de las fuentes",
+                        checked = hideDownloads,
                         isTablet = isTablet,
-                        onClick = onDownloadsClick,
+                        onCheckedChange = NtvdroidSettings::setHideDownloads,
                     )
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(

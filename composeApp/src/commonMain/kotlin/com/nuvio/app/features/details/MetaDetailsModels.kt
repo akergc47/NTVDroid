@@ -60,6 +60,9 @@ data class MetaTrailer(
     val publishedAt: String? = null,
     val seasonNumber: Int? = null,
     val displayName: String? = null,
+    /** Idioma del video (iso_639_1) y país (iso_3166_1), cuando TMDB los da. */
+    val language: String? = null,
+    val region: String? = null,
 )
 
 data class MetaPerson(

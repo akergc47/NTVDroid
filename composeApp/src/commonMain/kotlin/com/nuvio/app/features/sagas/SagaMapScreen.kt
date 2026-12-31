@@ -39,6 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -201,6 +204,30 @@ private fun MapList(
             if (idx > 0) list.scrollToItem(maxOf(0, idx - 1))
         }
     }
+    // al cambiar de saga con las pestañas, el mapa nuevo se ve desde sus pestañas
+    var lastPack by rememberSaveable { mutableStateOf(pack.id) }
+    LaunchedEffect(pack.id) {
+        if (lastPack != pack.id) {
+            lastPack = pack.id
+            list.scrollToItem(1)
+        }
+    }
+    // un clic cada vez que otra parada queda arriba al deslizar (como el sonido al moverse en la Apple TV)
+    LaunchedEffect(list, mapItems) {
+        var last = -1
+        var lastAt = 0L
+        snapshotFlow { list.firstVisibleItemIndex }
+            .map { i -> (mapItems.getOrNull(i) as? MapItem.Stop)?.index ?: -1 }
+            .distinctUntilChanged()
+            .collect { stopIndex ->
+                val now = SagaDates.nowMs()
+                if (stopIndex >= 0 && last >= 0 && stopIndex != last && list.isScrollInProgress && now - lastAt > 90) {
+                    SagaFeedback.move()
+                    lastAt = now
+                }
+                last = stopIndex
+            }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val geo = remember(maxWidth) { RoadGeometry(maxWidth.value) }
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
@@ -267,8 +294,8 @@ private fun Hero(pack: FranchisePack, route: FranchiseRoute, stops: List<Franchi
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (next != null) RoadButton(SagaText.continueLabel(next), Modifier.clickable { onOpenStop(next.node) }, fill = accent, playIcon = true)
-                RoadButton("Detalles", Modifier.clickable { onOpenStop((next ?: stops.last()).node) })
+                if (next != null) RoadButton(SagaText.continueLabel(next), Modifier.clickable { SagaFeedback.select(); onOpenStop(next.node) }, fill = accent, playIcon = true)
+                RoadButton("Detalles", Modifier.clickable { SagaFeedback.select(); onOpenStop((next ?: stops.last()).node) })
             }
             Spacer(Modifier.height(18.dp))
             RouteProgress(stops, next, accent)
@@ -323,7 +350,7 @@ private fun PackTabs(tabs: List<FranchisePack>, pack: FranchisePack, onPack: (St
             val shape = RoundedCornerShape(50)
             Row(
                 Modifier.height(34.dp).clip(shape).background(if (active) col.copy(alpha = .14f) else Color.Transparent)
-                    .border(1.dp, if (active) col else RoadColors.LineStrong, shape).clickable { if (!active) onPack(p.id) }
+                    .border(1.dp, if (active) col else RoadColors.LineStrong, shape).clickable { if (!active) { SagaFeedback.select(); onPack(p.id) } }
                     .padding(start = 10.dp, end = 13.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
@@ -341,7 +368,7 @@ private fun RouteTabs(pack: FranchisePack, route: FranchiseRoute, accent: Color,
             items(pack.routes, key = { it.id }) { r ->
                 val active = r.id == route.id
                 Row(
-                    Modifier.height(44.dp).clickable { if (!active) onRoute(r.id) }
+                    Modifier.height(44.dp).clickable { if (!active) { SagaFeedback.select(); onRoute(r.id) } }
                         .drawBehind { if (active) drawRect(accent, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx())) }
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -443,7 +470,7 @@ private fun RoadBand(
     val locked = lockedStops && stop.status == StopStatus.NOT_STARTED && !isNext
     val x = geo.left + geo.x(ch.offset + i)
     val y = geo.y(i) - top
-    val open = { onOpenStop(stop.node) }
+    val open = { SagaFeedback.select(); onOpenStop(stop.node) }
     val density = LocalDensity.current
     Box(Modifier.fillMaxWidth().height(h.dp).drawBehind {
         val u = density.density

@@ -1131,9 +1131,15 @@ object TmdbMetadataService {
         endpoint: String,
         language: String,
     ): List<TmdbVideoResult> {
+        // NTVDroid: los videos en el idioma elegido, en su idioma base y en cualquier otro (el original),
+        // para poder preferir el español latino y, si no hay, el idioma original.
+        val base = language.substringBefore('-')
         val response = fetch<TmdbVideosResponse>(
             endpoint = endpoint,
-            query = mapOf("language" to language),
+            query = mapOf(
+                "language" to language,
+                "include_video_language" to listOf(language, base, "null", "en").distinct().joinToString(","),
+            ),
         )
         return response?.results.orEmpty()
     }
@@ -1469,6 +1475,8 @@ private data class TmdbVideoResult(
     val type: String? = null,
     val official: Boolean? = null,
     @SerialName("published_at") val publishedAt: String? = null,
+    @SerialName("iso_639_1") val iso6391: String? = null,
+    @SerialName("iso_3166_1") val iso31661: String? = null,
 )
 
 private fun TmdbVideoResult.toMetaTrailer(
@@ -1489,6 +1497,8 @@ private fun TmdbVideoResult.toMetaTrailer(
         publishedAt = publishedAt,
         seasonNumber = seasonNumber,
         displayName = displayName,
+        language = iso6391?.trim()?.lowercase()?.takeIf { it.isNotBlank() },
+        region = iso31661?.trim()?.uppercase()?.takeIf { it.isNotBlank() },
     )
 }
 

@@ -12,7 +12,7 @@ object TmdbSettingsRepository {
 
     private var enabled = false
     private var apiKey = ""
-    private var language = "en"
+    private var language = "es-MX"
     private var useTrailers = true
     private var useArtwork = true
     private var useBasicInfo = true
@@ -165,7 +165,7 @@ object TmdbSettingsRepository {
         apiKey = TmdbSettingsStorage.loadApiKey()?.trim().orEmpty()
         enabled = (TmdbSettingsStorage.loadEnabled() ?: false) && apiKey.isNotBlank()
         val storedLanguage = TmdbSettingsStorage.loadLanguage()
-        language = if (storedLanguage == null) "en" else normalizeLanguage(storedLanguage)
+        language = if (storedLanguage == null) "es-MX" else normalizeLanguage(storedLanguage)
         useTrailers = TmdbSettingsStorage.loadUseTrailers() ?: true
         useArtwork = TmdbSettingsStorage.loadUseArtwork() ?: true
         useBasicInfo = TmdbSettingsStorage.loadUseBasicInfo() ?: true

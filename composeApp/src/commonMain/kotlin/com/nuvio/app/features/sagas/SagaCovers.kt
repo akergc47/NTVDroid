@@ -157,7 +157,7 @@ fun HomeSagasSection(sectionPadding: Dp, modifier: Modifier = Modifier, itemSpac
         rowContentPadding = PaddingValues(horizontal = sectionPadding),
         itemSpacing = itemSpacing ?: 10.dp,
         key = { it.pack.id },
-    ) { c -> SagaCoverCard(c, onClick = { open(SagaMapRequest(c.pack.id)) }) }
+    ) { c -> SagaCoverCard(c, onClick = { SagaFeedback.select(); open(SagaMapRequest(c.pack.id)) }) }
 }
 
 /** Las portadas «Saga - X» en Buscar, cuando lo buscado es una saga o uno de sus títulos. */
@@ -177,7 +177,7 @@ fun SearchSagasSection(query: String, sectionPadding: Dp, modifier: Modifier = M
         headerHorizontalPadding = sectionPadding,
         rowContentPadding = PaddingValues(horizontal = sectionPadding),
         key = { it.pack.id },
-    ) { c -> SagaCoverCard(c, onClick = { open(SagaMapRequest(c.pack.id)) }) }
+    ) { c -> SagaCoverCard(c, onClick = { SagaFeedback.select(); open(SagaMapRequest(c.pack.id)) }) }
 }
 
 /** La portada «Saga - X» al final de la ficha de una película o serie con saga. */

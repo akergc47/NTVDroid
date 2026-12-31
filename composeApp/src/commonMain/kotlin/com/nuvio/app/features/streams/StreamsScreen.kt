@@ -1160,8 +1160,10 @@ private fun StreamActionsSheet(
                     }
                 },
             )
-            NuvioBottomSheetDivider()
-            NuvioBottomSheetActionRow(
+            // NTVDroid: sin «Descargar» cuando Descargas está oculto
+            val hideDownloads by com.nuvio.app.features.settings.NtvdroidSettings.hideDownloads.collectAsStateWithLifecycle()
+            if (!hideDownloads) NuvioBottomSheetDivider()
+            if (!hideDownloads) NuvioBottomSheetActionRow(
                 icon = Icons.Rounded.Download,
                 title = stringResource(Res.string.streams_download_file),
                 onClick = {

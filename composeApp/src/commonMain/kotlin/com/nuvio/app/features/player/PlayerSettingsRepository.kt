@@ -40,10 +40,10 @@ data class PlayerSettingsUiState(
     val externalPlayerEnabled: Boolean = false,
     val externalPlayerForwardSubtitles: Boolean = false,
     val externalPlayerId: String? = ExternalPlayerPlatform.defaultPlayerId(),
-    val preferredAudioLanguage: String = AudioLanguageOption.DEVICE,
-    val secondaryPreferredAudioLanguage: String? = null,
-    val preferredSubtitleLanguage: String = SubtitleLanguageOption.NONE,
-    val secondaryPreferredSubtitleLanguage: String? = null,
+    val preferredAudioLanguage: String = NtvdroidLanguageDefaults.AUDIO,
+    val secondaryPreferredAudioLanguage: String? = NtvdroidLanguageDefaults.SECONDARY,
+    val preferredSubtitleLanguage: String = NtvdroidLanguageDefaults.SUBTITLE,
+    val secondaryPreferredSubtitleLanguage: String? = NtvdroidLanguageDefaults.SECONDARY,
     val subtitleStyle: SubtitleStyleState = SubtitleStyleState.DEFAULT,
     val addonSubtitleStartupMode: AddonSubtitleStartupMode = AddonSubtitleStartupMode.ALL_SUBTITLES,
     val streamReuseLastLinkEnabled: Boolean = false,
@@ -95,10 +95,10 @@ object PlayerSettingsRepository {
     private var externalPlayerEnabled = false
     private var externalPlayerForwardSubtitles = false
     private var externalPlayerId: String? = ExternalPlayerPlatform.defaultPlayerId()
-    private var preferredAudioLanguage = AudioLanguageOption.DEVICE
-    private var secondaryPreferredAudioLanguage: String? = null
-    private var preferredSubtitleLanguage = SubtitleLanguageOption.NONE
-    private var secondaryPreferredSubtitleLanguage: String? = null
+    private var preferredAudioLanguage = NtvdroidLanguageDefaults.AUDIO
+    private var secondaryPreferredAudioLanguage: String? = NtvdroidLanguageDefaults.SECONDARY
+    private var preferredSubtitleLanguage = NtvdroidLanguageDefaults.SUBTITLE
+    private var secondaryPreferredSubtitleLanguage: String? = NtvdroidLanguageDefaults.SECONDARY
     private var subtitleStyle = SubtitleStyleState.DEFAULT
     private var addonSubtitleStartupMode = AddonSubtitleStartupMode.ALL_SUBTITLES
     private var streamReuseLastLinkEnabled = false
@@ -155,10 +155,10 @@ object PlayerSettingsRepository {
         externalPlayerEnabled = false
         externalPlayerForwardSubtitles = false
         externalPlayerId = ExternalPlayerPlatform.defaultPlayerId()
-        preferredAudioLanguage = AudioLanguageOption.DEVICE
-        secondaryPreferredAudioLanguage = null
-        preferredSubtitleLanguage = SubtitleLanguageOption.NONE
-        secondaryPreferredSubtitleLanguage = null
+        preferredAudioLanguage = NtvdroidLanguageDefaults.AUDIO
+        secondaryPreferredAudioLanguage = NtvdroidLanguageDefaults.SECONDARY
+        preferredSubtitleLanguage = NtvdroidLanguageDefaults.SUBTITLE
+        secondaryPreferredSubtitleLanguage = NtvdroidLanguageDefaults.SECONDARY
         subtitleStyle = SubtitleStyleState.DEFAULT
         addonSubtitleStartupMode = AddonSubtitleStartupMode.ALL_SUBTITLES
         streamReuseLastLinkEnabled = false
@@ -213,14 +213,17 @@ object PlayerSettingsRepository {
             ?: ExternalPlayerPlatform.defaultPlayerId()
         preferredAudioLanguage =
             normalizeLanguageCode(PlayerSettingsStorage.loadPreferredAudioLanguage())
-                ?: AudioLanguageOption.DEVICE
+                ?: NtvdroidLanguageDefaults.AUDIO
+        val freshLanguages = PlayerSettingsStorage.loadPreferredAudioLanguage() == null
         secondaryPreferredAudioLanguage =
             normalizeLanguageCode(PlayerSettingsStorage.loadSecondaryPreferredAudioLanguage())
+                ?: NtvdroidLanguageDefaults.SECONDARY.takeIf { freshLanguages }
         preferredSubtitleLanguage =
             normalizeLanguageCode(PlayerSettingsStorage.loadPreferredSubtitleLanguage())
-                ?: SubtitleLanguageOption.NONE
+                ?: NtvdroidLanguageDefaults.SUBTITLE
         secondaryPreferredSubtitleLanguage =
             normalizeLanguageCode(PlayerSettingsStorage.loadSecondaryPreferredSubtitleLanguage())
+                ?: NtvdroidLanguageDefaults.SECONDARY.takeIf { freshLanguages }
         subtitleStyle = SubtitleStyleState(
             textColor = subtitleColorFromStorage(PlayerSettingsStorage.loadSubtitleTextColor())
                 ?: SubtitleStyleState.DEFAULT.textColor,
@@ -832,4 +835,11 @@ object PlayerSettingsRepository {
             source
         }
     }
+}
+
+/** NTVDroid: todo en español latino de inicio (audio y subtítulos), con español como segunda opción. */
+internal object NtvdroidLanguageDefaults {
+    const val AUDIO = "es-419"
+    const val SUBTITLE = "es-419"
+    const val SECONDARY = "es"
 }
