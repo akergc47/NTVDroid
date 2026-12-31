@@ -23,8 +23,8 @@ concurrency:
 jobs:
   build:
     name: NTVDroid (iPhone, sin firmar)
-    # Mac Intel de GitHub: 14 GB de memoria, que Kotlin/Native necesita para enlazar la app.
-    runs-on: macos-15-intel
+    # Mac de Apple Silicon de GitHub (la misma imagen que la app de Apple TV).
+    runs-on: xcode-27
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
