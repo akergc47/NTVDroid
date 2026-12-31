@@ -15,7 +15,8 @@ concurrency:
 jobs:
   build:
     name: NTVDroid (tvOS, sin firmar)
-    runs-on: macos-26
+    # Imagen de GitHub con Xcode 27 (macOS 27, Apple Silicon), la misma que usa NuvioTVOS.
+    runs-on: xcode-27
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
