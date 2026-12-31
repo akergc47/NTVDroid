@@ -21,7 +21,10 @@ Fork personal de [NuvioTVOS](https://github.com/bobsupra/NuvioTVOS) (Apple TV) c
 https://raw.githubusercontent.com/akergc47/NTVDroid/main/apps.json
 ```
 
-NTVDroid es una app de Apple TV (tvOS 18 o más nuevo): se instala en la Apple TV, no en el iPhone.
+La fuente trae dos apps:
+
+- **NTVDroid (Apple TV):** NuvioTVOS con las sagas, para tvOS 18 o más nuevo (`tvosApp`, se compila con `.github/workflows/build-ipa.yml`).
+- **NTVDroid (iPhone):** Nuvio para iPhone (la app de Kotlin de `composeApp` + `iosApp`) con las mismas sagas, para iOS 16.1 o más nuevo. Se compila con `.github/workflows/build-ios-ipa.yml`; el IPA queda en Releases con la etiqueta `ios-beta-…`. Inicio de sesión de Nuvio con tus perfiles, complementos y catálogos; fila «Sagas» después de Continuar viendo, portadas «Saga - X» en Buscar y al final de la ficha, y el mapa de cada saga para tocar con el dedo. Ajustes › Pantalla de inicio › Sagas.
 
 ---
 

@@ -21,7 +21,7 @@ icon = f"https://raw.githubusercontent.com/{repo}/main/nuviotvos-icon.png"
 
 APPS = {
     "tv": {
-        "name": "NTVDroid",
+        "name": "NTVDroid (Apple TV)",
         "bundleIdentifier": "com.akergc47.ntvdroid",
         "subtitle": "Nuvio para Apple TV con sagas",
         "localizedDescription": (
@@ -33,7 +33,7 @@ APPS = {
         "entitlements": ["com.apple.security.application-groups"],
     },
     "ios": {
-        "name": "NTVDroid iPhone",
+        "name": "NTVDroid (iPhone)",
         "bundleIdentifier": "com.akergc47.ntvdroid.ios",
         "subtitle": "Nuvio para iPhone con sagas",
         "localizedDescription": (
