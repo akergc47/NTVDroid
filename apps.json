@@ -19,6 +19,15 @@
       "versions": [
         {
           "version": "0.2.13",
+          "buildVersion": "106",
+          "date": "2026-12-31T17:15:17Z",
+          "localizedDescription": "iPhone: fotos del reparto en el mapa de sagas, actores en Buscar y su pantalla con sus personajes",
+          "downloadURL": "https://github.com/akergc47/NTVDroid/releases/download/ios-beta-0.2.13.6/NTVDroid-iPhone-0.2.13.6-unsigned.ipa",
+          "size": 35079333,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "0.2.13",
           "buildVersion": "105",
           "date": "2026-12-31T12:08:43Z",
           "localizedDescription": "Merge remote-tracking branch 'origin/main' into iphone-sagas",
