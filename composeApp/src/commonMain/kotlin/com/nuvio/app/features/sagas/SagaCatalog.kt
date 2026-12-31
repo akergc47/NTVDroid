@@ -1,6 +1,7 @@
 package com.nuvio.app.features.sagas
 
 import com.nuvio.app.features.addons.httpGetText
+import com.nuvio.app.features.addons.httpGetTextWithHeaders
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -99,6 +100,10 @@ object SagaCatalog {
     private val _faces = MutableStateFlow<Map<String, String>>(emptyMap())
     val faces: StateFlow<Map<String, String>> = _faces.asStateFlow()
 
+    /** El id de TMDB de cada actor (por [faceKey]), para abrir su pantalla. */
+    private val _faceIds = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val faceIds: StateFlow<Map<String, Int>> = _faceIds.asStateFlow()
+
     private val allPacks = combine(appPacks, tmdbPacks, searchedPacks, _settings) { app, tmdb, searched, s ->
         app?.let { (it + (if (s.tmdb) tmdb else emptyList()) + searched).distinctBy { p -> p.id } }
     }
@@ -184,6 +189,9 @@ object SagaCatalog {
             SagaStorage.load("caras")?.let { text ->
                 runCatching { _faces.value = json.parseToJsonElement(text).jsonObject.mapValues { it.value.jsonPrimitive.content } }
             }
+            SagaStorage.load("caras_ids")?.let { text ->
+                runCatching { _faceIds.value = json.parseToJsonElement(text).jsonObject.mapValues { it.value.jsonPrimitive.intOrNull ?: 0 }.filterValues { it > 0 } }
+            }
         }
     }
 
@@ -210,11 +218,12 @@ object SagaCatalog {
 
     /** Ajustes › Sagas › Borrar lo guardado: las colecciones de TMDB, los conteos y las caras. */
     fun clearCaches() {
-        listOf("tmdb", "conteos", "caras").forEach(SagaStorage::remove)
+        listOf("tmdb", "conteos", "caras", "caras_ids").forEach(SagaStorage::remove)
         tmdbPacks.value = emptyList()
         searchedPacks.value = emptyList()
         counts.value = emptyMap()
         _faces.value = emptyMap()
+        _faceIds.value = emptyMap()
         synchronized(sets) { requested.clear() }
         synchronized(sets) { searching.clear() }
         scope.launch { buildTmdbPacks() }
@@ -266,11 +275,20 @@ object SagaCatalog {
     val hasTmdb: Boolean get() = apiKey != null
     private val language: String get() = TmdbSettingsRepository.snapshot().language.ifBlank { "es-MX" }
 
-    private suspend fun tmdbJson(path: String, query: Map<String, String> = emptyMap()): JsonObject? {
+    /** Una consulta a TMDB con la clave de la cuenta: la de v3 va en la dirección; un token de v4 (largo) va en el encabezado. */
+    internal suspend fun tmdbJson(path: String, query: Map<String, String> = emptyMap()): JsonObject? {
         val key = apiKey ?: return null
-        val q = (mapOf("api_key" to key) + query).entries.joinToString("&") { (k, v) -> "$k=${v.encodeURLParameter()}" }
-        return runCatching { json.parseToJsonElement(httpGetText("https://api.themoviedb.org/3/$path?$q")).jsonObject }.getOrNull()
+        val bearer = key.length > 40
+        val all = if (bearer) query else mapOf("api_key" to key) + query
+        val q = all.entries.joinToString("&") { (k, v) -> "$k=${v.encodeURLParameter()}" }
+        val url = "https://api.themoviedb.org/3/$path" + if (q.isEmpty()) "" else "?$q"
+        return runCatching {
+            val text = if (bearer) httpGetTextWithHeaders(url, mapOf("Authorization" to "Bearer $key", "Accept" to "application/json")) else httpGetText(url)
+            json.parseToJsonElement(text).jsonObject
+        }.getOrNull()
     }
+
+    internal val tmdbLanguage: String get() = language
 
     /** Episodios por temporada de las series que ya empezaste y de las que hace falta saberlo. */
     fun requestCounts(state: SagaState) {
@@ -302,32 +320,58 @@ object SagaCatalog {
 
     fun faceKey(actor: String): String = actor.trim().lowercase()
 
-    /** Las fotos de quienes presentan estas paradas, del reparto de TMDB. */
+    /** Las fotos de quienes presentan estas paradas, del reparto de TMDB (con la clave de tu cuenta). */
     fun requestFaces(nodes: List<FranchiseNode>) {
+        if (!hasTmdb) return
         val faces = _faces.value
         val missing = nodes.filter { it.tmdb != null }.distinctBy { it.contentId }.filter { n ->
-            n.introduces.any { it.image == null && it.actor.isNotBlank() && faceKey(it.actor) !in faces } &&
+            n.introduces.any { it.actor.isNotBlank() && (faceKey(it.actor) !in faces || faceKey(it.actor) !in _faceIds.value) } &&
                 synchronized(sets) { requested.add("r:${n.contentId}") }
         }
-        if (missing.isEmpty() || !hasTmdb) return
+        if (missing.isEmpty()) return
         scope.launch {
             lock.withLock {
                 for (n in missing) {
                     val path = if (n.tv) "tv/${n.tmdb}/aggregate_credits" else "movie/${n.tmdb}/credits"
-                    val o = tmdbJson(path) ?: continue
-                    val byName = (o["cast"] as? JsonArray).orEmpty().mapNotNull { c ->
+                    val o = tmdbJson(path)
+                    if (o == null) {
+                        // sin respuesta: se vuelve a pedir la próxima vez que se vea
+                        synchronized(sets) { requested.remove("r:${n.contentId}") }
+                        continue
+                    }
+                    val photos = HashMap<String, String>()
+                    val ids = HashMap<String, Int>()
+                    (o["cast"] as? JsonArray).orEmpty().forEach { c ->
                         val co = c.jsonObject
                         val name = co.optStr("name")
-                        val photo = co.optStr("profile_path")
-                        if (name.isBlank() || photo.isBlank()) null else faceKey(name) to "https://image.tmdb.org/t/p/w185$photo"
-                    }.toMap()
-                    val next = _faces.value.toMutableMap()
-                    n.introduces.forEach { c -> val k = faceKey(c.actor); if (k !in next) next[k] = byName[k].orEmpty() }
-                    _faces.value = next
+                        if (name.isBlank()) return@forEach
+                        val k = faceKey(name)
+                        co.optStr("profile_path").takeIf { it.isNotBlank() }?.let { photos[k] = "https://image.tmdb.org/t/p/w185$it" }
+                        co.optInt("id").takeIf { it > 0 }?.let { ids[k] = it }
+                    }
+                    val nextFaces = _faces.value.toMutableMap()
+                    val nextIds = _faceIds.value.toMutableMap()
+                    n.introduces.forEach { c ->
+                        val k = faceKey(c.actor)
+                        if (nextFaces[k].isNullOrEmpty()) nextFaces[k] = photos[k].orEmpty()
+                        ids[k]?.let { nextIds[k] = it }
+                    }
+                    _faces.value = nextFaces
+                    _faceIds.value = nextIds
                 }
                 SagaStorage.save("caras", JsonObject(_faces.value.filterValues { it.isNotEmpty() }.mapValues { JsonPrimitive(it.value) }).toString())
+                SagaStorage.save("caras_ids", JsonObject(_faceIds.value.mapValues { JsonPrimitive(it.value) }).toString())
             }
         }
+    }
+
+    /** El id de TMDB de una persona por su nombre (la primera que encuentre TMDB). */
+    suspend fun findPerson(name: String): Int? {
+        _faceIds.value[faceKey(name)]?.let { return it }
+        val o = tmdbJson("search/person", mapOf("query" to name, "language" to language)) ?: return null
+        val id = (o["results"] as? JsonArray)?.firstOrNull()?.jsonObject?.optInt("id")?.takeIf { it > 0 } ?: return null
+        _faceIds.value = _faceIds.value + (faceKey(name) to id)
+        return id
     }
 
     private data class TmdbCollection(val id: Int, val name: String, val poster: String?, val backdrop: String?)

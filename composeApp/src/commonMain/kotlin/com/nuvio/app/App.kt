@@ -178,6 +178,7 @@ import com.nuvio.app.features.profiles.profileAvatarImageUrl
 import com.nuvio.app.features.search.SearchScreen
 import com.nuvio.app.features.settings.SettingsScreen
 import com.nuvio.app.features.sagas.LocalSagaOpener
+import com.nuvio.app.features.sagas.LocalPersonOpener
 import com.nuvio.app.features.sagas.SagaMapRequest
 import com.nuvio.app.features.sagas.SagaMapScreen
 import com.nuvio.app.features.settings.HomescreenSettingsScreen
@@ -1448,6 +1449,9 @@ private fun MainAppContent(
             SharedTransitionLayout {
                 CompositionLocalProvider(
                     LocalSagaOpener provides { request -> navController.navigate(SagaMapRoute(request.packId, request.here)) },
+                    LocalPersonOpener provides { personId, name, photo ->
+                        navController.navigate(PersonDetailRoute(personId = personId, personName = name, personPhoto = photo))
+                    },
                 ) {
                 NavHost(
                     navController = navController,

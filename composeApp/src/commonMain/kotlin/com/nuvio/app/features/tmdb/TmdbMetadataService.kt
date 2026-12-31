@@ -42,7 +42,7 @@ object TmdbMetadataService {
         preferCrewCredits: Boolean? = null,
     ): PersonDetail? = withContext(Dispatchers.Default) {
         val settings = TmdbSettingsRepository.snapshot()
-        if (!settings.enabled || !settings.hasApiKey) return@withContext null
+        if (!settings.hasApiKey) return@withContext null
         val language = normalizeTmdbLanguage(settings.language)
         val cacheKey = "$personId:${preferCrewCredits?.toString() ?: "auto"}:$language"
         personCache[cacheKey]?.let { return@withContext it }
@@ -166,6 +166,7 @@ object TmdbMetadataService {
                     releaseInfo = credit.releaseDate?.take(4),
                     rawReleaseDate = credit.releaseDate,
                     popularity = credit.popularity,
+                    character = credit.character?.trim()?.takeIf { it.isNotBlank() },
                 )
             }
     }
@@ -222,6 +223,7 @@ object TmdbMetadataService {
                     releaseInfo = credit.firstAirDate?.take(4),
                     rawReleaseDate = credit.firstAirDate,
                     popularity = credit.popularity,
+                    character = credit.character?.trim()?.takeIf { it.isNotBlank() },
                 )
             }
     }

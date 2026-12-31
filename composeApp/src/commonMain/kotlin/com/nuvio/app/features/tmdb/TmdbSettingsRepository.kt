@@ -163,7 +163,8 @@ object TmdbSettingsRepository {
     private fun loadFromDisk() {
         hasLoaded = true
         apiKey = TmdbSettingsStorage.loadApiKey()?.trim().orEmpty()
-        enabled = (TmdbSettingsStorage.loadEnabled() ?: false) && apiKey.isNotBlank()
+        // NTVDroid: con clave, TMDB va encendido mientras no se apague a mano
+        enabled = (TmdbSettingsStorage.loadEnabled() ?: true) && apiKey.isNotBlank()
         val storedLanguage = TmdbSettingsStorage.loadLanguage()
         language = if (storedLanguage == null) "es-MX" else normalizeLanguage(storedLanguage)
         useTrailers = TmdbSettingsStorage.loadUseTrailers() ?: true

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.search
 
 import com.nuvio.app.features.sagas.SearchSagasSection
+import com.nuvio.app.features.sagas.SearchPeopleSection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -315,6 +316,14 @@ fun SearchScreen(
                 // NTVDroid: las portadas «Saga - X» de lo buscado
                 item(key = "ntvdroid_sagas") {
                     SearchSagasSection(
+                        query = normalizedQuery,
+                        sectionPadding = homeSectionPadding,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
+                // NTVDroid: actrices y actores que se llaman como lo buscado
+                item(key = "ntvdroid_people") {
+                    SearchPeopleSection(
                         query = normalizedQuery,
                         sectionPadding = homeSectionPadding,
                         modifier = Modifier.padding(bottom = 12.dp),

@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Alignment
@@ -391,6 +393,9 @@ private fun ChapterCard(index: Int, ch: RoadChapter, accent: Color, geo: RoadGeo
     val scene = ch.stops.last().node
     val dots = rememberDots(Color.White.copy(alpha = .16f), 6f, 1f)
     val faces by SagaCatalog.faces.collectAsStateWithLifecycle()
+    val faceIds by SagaCatalog.faceIds.collectAsStateWithLifecycle()
+    val openPerson = LocalPersonOpener.current
+    val scope = rememberCoroutineScope()
     if (ch.cast.isNotEmpty()) LaunchedEffect(ch.stops.first().node.key) { SagaCatalog.requestFaces(ch.cast.map { it.second.node }.distinct()) }
     Box(
         Modifier.padding(horizontal = geo.left.dp).fillMaxWidth().clip(shape)
@@ -421,7 +426,13 @@ private fun ChapterCard(index: Int, ch: RoadChapter, accent: Color, geo: RoadGeo
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(ch.cast, key = { "${it.first.name}-${it.second.node.key}" }) { (who, stop) ->
                         val url = who.image?.let { SagaArt.tmdb(it, "w185") } ?: faces[SagaCatalog.faceKey(who.actor)]?.ifEmpty { null }
-                        Face(who, stop, url, accent)
+                        Face(who, stop, url, accent) {
+                            SagaFeedback.select()
+                            scope.launch {
+                                val id = faceIds[SagaCatalog.faceKey(who.actor)] ?: SagaCatalog.findPerson(who.actor)
+                                if (id != null) openPerson(id, who.actor, url)
+                            }
+                        }
                     }
                 }
             }
@@ -431,9 +442,9 @@ private fun ChapterCard(index: Int, ch: RoadChapter, accent: Color, geo: RoadGeo
 }
 
 @Composable
-private fun Face(who: FranchiseCharacter, stop: FranchiseStop, url: String?, accent: Color) {
+private fun Face(who: FranchiseCharacter, stop: FranchiseStop, url: String?, accent: Color, onClick: () -> Unit) {
     val met = stop.isWatched
-    Column(Modifier.width(70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(70.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(56.dp).drawBehind {
                 val w = (if (met) 2.5f else 1.5f).dp.toPx()

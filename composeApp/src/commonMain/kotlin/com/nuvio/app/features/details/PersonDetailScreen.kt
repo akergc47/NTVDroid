@@ -300,7 +300,7 @@ private fun PersonDetailContent(
                         if (popularCredits.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(24.dp))
                             DetailPosterRailSection(
-                                title = stringResource(Res.string.person_popular),
+                                title = "Sus películas y series",
                                 items = popularCredits,
                                 watchedKeys = watchedKeys,
                                 headerHorizontalPadding = 20.dp,
@@ -391,7 +391,7 @@ private fun WidePersonDetailContent(
         ) {
             if (popularCredits.isNotEmpty()) {
                 DetailPosterRailSection(
-                    title = stringResource(Res.string.person_popular),
+                    title = "Sus películas y series",
                     items = popularCredits,
                     watchedKeys = watchedKeys,
                     headerHorizontalPadding = 0.dp,

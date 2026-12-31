@@ -18,6 +18,8 @@ data class MetaPreview(
     val voteCount: Int? = null,
     val imdbRating: String? = null,
     val genres: List<String> = emptyList(),
+    /** NTVDroid: en la pantalla de una persona, el personaje que hace en este título. */
+    val character: String? = null,
 )
 
 fun MetaPreview.stableKey(): String = "$type:$id"
