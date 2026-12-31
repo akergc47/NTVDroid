@@ -1,0 +1,126 @@
+name: Compilar IPA de iPhone
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'composeApp/**'
+      - 'iosApp/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'MPVKit/Package.swift'
+      - '.github/workflows/build-ios-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ios-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: NTVDroid (iPhone, sin firmar)
+    # Mac Intel de GitHub: 14 GB de memoria, que Kotlin/Native necesita para enlazar la app.
+    runs-on: macos-15-intel
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Elegir Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          if [ -z "$XC" ]; then XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XC" ]; then XC=/Applications/Xcode.app; fi
+          echo "Usando $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Configurar la app
+        # La dirección y la clave pública de la cuenta de Nuvio (las mismas que trae la app de Apple TV),
+        # y la versión completa (con plugins) que se usa fuera de la App Store.
+        run: |
+          cat > local.properties <<'PROPS'
+          SUPABASE_URL=https://api.nuvio.tv
+          SUPABASE_ANON_KEY=sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN
+          NUVIO_SUPABASE_URL=https://api.nuvio.tv
+          NUVIO_SUPABASE_ANON_KEY=sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN
+          NUVIO_IOS_DISTRIBUTION=full
+          PROPS
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          org.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1536m
+          kotlin.daemon.jvmargs=-Xmx3g
+          kotlin.native.jvmArgs=-Xmx8g
+          org.gradle.configuration-cache=false
+          kotlin.apple.xcodeCompatibility.nowarn=true
+          PROPS
+          BUILD=$((100 + GITHUB_RUN_NUMBER))
+          sed -i '' -E "s/^CURRENT_PROJECT_VERSION=.*/CURRENT_PROJECT_VERSION=${BUILD}/" iosApp/Configuration/Version.xcconfig
+          VERSION=$(grep -E '^MARKETING_VERSION=' iosApp/Configuration/Version.xcconfig | cut -d= -f2 | tr -d ' ')
+          cat iosApp/Configuration/Version.xcconfig
+          echo "BUILD=${BUILD}" >> "$GITHUB_ENV"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Compilar el código de Kotlin
+        run: ./gradlew --no-daemon :composeApp:compileKotlinIosArm64
+
+      - name: Compilar la app
+        env:
+          NUVIO_IOS_DISTRIBUTION: full
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NTVDroid.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*Kotlin|BUILD|ARCHIVE|\*\*" || true
+          test -d "$RUNNER_TEMP/NTVDroid.xcarchive/Products/Applications" || { tail -200 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+
+      - name: Empaquetar el IPA
+        run: |
+          OUT="$RUNNER_TEMP/ipa"; mkdir -p "$OUT/Payload"
+          cp -R "$RUNNER_TEMP/NTVDroid.xcarchive/Products/Applications/"*.app "$OUT/Payload/"
+          APP=$(ls -d "$OUT/Payload/"*.app)
+          # Sin el widget de descargas: así SideStore registra una sola app (cuenta para el límite de la cuenta gratis).
+          rm -rf "$APP/PlugIns"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+          NAME="NTVDroid-iPhone-${VERSION}.${GITHUB_RUN_NUMBER}-unsigned.ipa"
+          (cd "$OUT" && zip -qry "$NAME" Payload)
+          echo "IPA_NAME=${NAME}" >> "$GITHUB_ENV"
+          ls -lh "$OUT"
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-beta-${{ env.VERSION }}.${{ github.run_number }}
+          name: NTVDroid iPhone ${{ env.VERSION }} (compilación ${{ github.run_number }})
+          body: |
+            NTVDroid para iPhone: Nuvio con los mapas de sagas. IPA sin firmar, para instalar con SideStore desde la fuente:
+            https://raw.githubusercontent.com/${{ github.repository }}/main/apps.json
+            Commit: ${{ github.sha }}
+          files: ${{ runner.temp }}/ipa/${{ env.IPA_NAME }}
+          make_latest: false
+
+      - name: Actualizar la fuente de SideStore / AltStore (apps.json)
+        run: |
+          git checkout -- iosApp/Configuration/Version.xcconfig
+          rm -f local.properties
+          NOTES=$(git log -1 --pretty=%s)
+          bash scripts/publish_source.sh ios "ios-beta-${VERSION}.${GITHUB_RUN_NUMBER}" "$VERSION" "$BUILD" "$RUNNER_TEMP/ipa/$IPA_NAME" "$NOTES"

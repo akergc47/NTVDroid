@@ -3,6 +3,19 @@ name: Compilar IPA de Apple TV
 on:
   push:
     branches: [main]
+    # Los cambios que son solo de la app de iPhone no recompilan la de Apple TV.
+    paths-ignore:
+      - 'composeApp/**'
+      - 'iosApp/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'apps.json'
+      - 'README.md'
+      - 'scripts/make_source.py'
+      - 'scripts/publish_source.sh'
+      - '.github/workflows/build-ios-ipa.yml'
+      - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
 permissions:
@@ -86,10 +99,4 @@ jobs:
           IPA="${IPA_DIR}/NTVDroid-${VERSION}.${GITHUB_RUN_NUMBER}-unsigned.ipa"
           NOTES=$(git log -1 --pretty=%s)
           git checkout -- tvosApp/Project.swift
-          python3 scripts/make_source.py "${GITHUB_REPOSITORY}" "$TAG" "$VERSION" "$BUILD" "$IPA" "$NOTES"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add apps.json
-          git commit -m "Fuente de SideStore: NTVDroid ${VERSION} (${BUILD}) [skip ci]"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          bash scripts/publish_source.sh tv "$TAG" "$VERSION" "$BUILD" "$IPA" "$NOTES"
