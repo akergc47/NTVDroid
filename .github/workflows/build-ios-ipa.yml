@@ -72,14 +72,14 @@ jobs:
           echo "BUILD=${BUILD}" >> "$GITHUB_ENV"
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
-      - name: Compilar y enlazar el código de Kotlin
-        # Se enlaza aquí, con toda la memoria, y Xcode solo copia el resultado (dentro de Xcode se quedaba sin memoria).
+      - name: Compilar el código de Kotlin
+        # Solo compila (unos minutos): así un error de Kotlin se ve pronto. Xcode enlaza después, una sola vez.
         env:
           NUVIO_IOS_DISTRIBUTION: full
-          CONFIGURATION: Release
-        run: ./gradlew --no-daemon :composeApp:linkReleaseFrameworkIosArm64
+        run: ./gradlew --no-daemon :composeApp:compileKotlinIosArm64
 
       - name: Compilar la app
+        # Aquí se enlaza el código de Kotlin en versión optimizada: tarda unos 45 minutos.
         env:
           NUVIO_IOS_DISTRIBUTION: full
         run: |
