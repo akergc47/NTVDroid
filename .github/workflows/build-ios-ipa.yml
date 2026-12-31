@@ -59,9 +59,9 @@ jobs:
           PROPS
           mkdir -p ~/.gradle
           cat >> ~/.gradle/gradle.properties <<'PROPS'
-          org.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1536m
-          kotlin.daemon.jvmargs=-Xmx3g
-          kotlin.native.jvmArgs=-Xmx8g
+          org.gradle.jvmargs=-Xmx11g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1536m
+          kotlin.daemon.jvmargs=-Xmx2g
+          kotlin.native.jvmArgs=-Xmx11g
           org.gradle.configuration-cache=false
           kotlin.apple.xcodeCompatibility.nowarn=true
           PROPS
@@ -72,8 +72,12 @@ jobs:
           echo "BUILD=${BUILD}" >> "$GITHUB_ENV"
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
-      - name: Compilar el código de Kotlin
-        run: ./gradlew --no-daemon :composeApp:compileKotlinIosArm64
+      - name: Compilar y enlazar el código de Kotlin
+        # Se enlaza aquí, con toda la memoria, y Xcode solo copia el resultado (dentro de Xcode se quedaba sin memoria).
+        env:
+          NUVIO_IOS_DISTRIBUTION: full
+          CONFIGURATION: Release
+        run: ./gradlew --no-daemon :composeApp:linkReleaseFrameworkIosArm64
 
       - name: Compilar la app
         env:
